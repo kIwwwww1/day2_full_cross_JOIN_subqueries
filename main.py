@@ -9,16 +9,14 @@ import sqlite3
 
 # Твои задачи:
 
-# Получить список всех студентов и курсов, на которые они записаны (включая тех, кто никуда не записан).
-# Найти все курсы, на которые никто не записался.
-# Вывести топ-3 студентов по общей сумме оплат
-# Найти студентов, которые записались хотя бы на один курс, но не оплатили ни одного.
-# Вывести список категорий курсов и количество студентов в каждой категории.
-# Найти среднюю сумму оплат на курс.
-# Показать последние 5 оплат с именем студента и названием курса.
-# Вывести студентов, которые записаны более чем на 2 курса.
-# Для каждого курса показать количество оплаченных и неоплаченных записей.
-# Найти студентов, которые записаны одновременно на курсы из разных категорий (например, "Backend" и "Frontend").
+# 1 Получить список всех студентов и курсов, на которые они записаны (включая тех, кто никуда не записан).
+# 2 Найти все курсы, на которые никто не записался.
+# 3 Вывести топ-3 студентов по общей сумме оплат
+# 4 Найти студентов, которые записались хотя бы на один курс, но не оплатили ни одного.
+# 5 Вывести список категорий курсов и количество студентов в каждой категории.
+# 6 Найти среднюю сумму оплат на курс.
+# 7 Показать последние 5 оплат с именем студента и названием курса.
+# 8 Вывести студентов, которые записаны более чем на 2 курса.
 
 students = [
     ("Иван Иванов", "ivan@example.com"),         # 2 курса
@@ -69,15 +67,13 @@ payments = [
     (8, 110.0, "failed"),   # Анна не смогла оплатить React
 ]
 
-
-
 def drop_table():
     with sqlite3.connect('my_data.db') as conn:
         c = conn.cursor()
-        c.execute("""DROP TABLE students""")
-        c.execute("""DROP TABLE courses""")
-        c.execute("""DROP TABLE enrollments""")
-        c.execute("""DROP TABLE payments""")
+        c.execute("""DROP TABLE IF EXISTS students""")
+        c.execute("""DROP TABLE IF EXISTS courses""")
+        c.execute("""DROP TABLE IF EXISTS enrollments""")
+        c.execute("""DROP TABLE IF EXISTS payments""")
         conn.commit()
 
 def create_table():
@@ -132,7 +128,6 @@ def add_data():
         c.executemany("INSERT INTO enrollments (student_id, course_id) VALUES (?, ?);", enrollments)
         c.executemany("INSERT INTO payments (enrollment_id, amount, status) VALUES (?, ?, ?);", payments)
         conn.commit()
-        print('Данные добавлены')
 
 drop_table()
 create_table()
@@ -179,3 +174,29 @@ def category_and_students():
         c.execute("""SELECT c.category, COUNT(e.course_id) AS total_students FROM enrollments e JOIN courses c ON e.course_id = c.id GROUP BY c.category ORDER BY total_students DESC""")
         for i in c.fetchall():
             print(f'{i[0]} | Count = {i[-1]}')
+
+# 6 Найти среднюю сумму оплат на курс.
+def avg_price():
+    with sqlite3.connect('my_data.db') as conn:
+        c = conn.cursor()
+        c.execute("""SELECT c.title, AVG(p.amount) AS avg_price FROM enrollments e JOIN courses c ON e.course_id = c.id JOIN payments p ON e.id = p.enrollment_id AND p.status = 'paid' GROUP BY c.title ORDER BY avg_price DESC""")
+        for i in c.fetchall():
+            print(f'{i[0]} - {i[-1]}')
+
+# 7 Показать последние 5 оплат с именем студента и названием курса.
+def last_5_paid():
+    with sqlite3.connect('my_data.db') as conn:
+        c = conn.cursor()
+        c.execute("""SELECT s.id, s.name, c.title FROM payments p JOIN enrollments e ON p.enrollment_id = e.id AND p.status = 'paid' JOIN students s ON e.student_id = s.id JOIN courses c ON e.course_id = c.id ORDER BY e.id LIMIT 5""")
+        for i in c.fetchall():
+            print(f'id: {i[0]} | {i[1]} | {i[-1]}')
+
+# 8 Вывести студентов, которые записаны более чем на 1 курс.
+def students_cours_two():
+    with sqlite3.connect('my_data.db') as conn:
+        c = conn.cursor()
+        # c.execute("""SELECT s.name, COUNT(e.student_id) AS count_s FROM students s JOIN enrollments e ON s.id = e.student_id GROUP BY s.name HAVING count_s > 1""")
+        c.execute("""SELECT s.id, s.name, COUNT(e.student_id) AS count_s FROM students s JOIN enrollments e ON s.id = e.student_id GROUP BY s.name HAVING count_s > 1""")
+        for i in c.fetchall():
+            print(f'id: {i[0]} - {i[1]}, Посещает {i[-1]}')
+
